@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Cube Zombie Brain: a hands-on, cube zombie guide to how large language models like ChatGPT and Claude work, with findings from Anthropic and OpenAI research.">
+<meta property="og:image" content="https://tufufal-studios.github.io/greenline/cube-zombie-brain/poster.png">
+<title>Cube Zombie Brain</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* VOICE everyday learning, for kids 9-15 and classmates
+   IDEA a night arena the prompt walks through, then a brain-scan lab, a zombie school and a bestiary
+   PICTURE the live arena panel (rooms 1-6), then each lab experiment as its own working gadget
+   COLOUR night ground, zombie green, amber for "this matters", blue for words the model wrote
+   TYPE Silkscreen display + Atkinson Hyperlegible text + JetBrains Mono for tokens
+   LAYOUT one column up to 1000px; labs in two columns when there is room, stacked on phones
+   Single dark look on purpose. */
+:root{
+  color-scheme:dark;
+  --bg:#10151d;--panel:#18202c;--panel2:#212b3b;--well:#0d1219;--line:#2f3b4d;--ink:#0b0f15;
+  --fg:#e8efe9;--muted:#a3b1ae;
+  --skin:#6fae7c;--skin-d:#4c8559;--skin-l:#9ad3a6;
+  --amber:#f0a63a;--amber-d:#b5771c;--blue:#6a96d6;--blue-d:#4a74b0;--red:#e0584d;--violet:#b48ce8;
+  --display:'Silkscreen','Courier New',monospace;
+  --body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{color:var(--fg);font:16px/1.6 var(--body);margin:0;overflow-x:clip;
+  padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:34px}
+.muted{color:var(--muted)}
+a{color:var(--skin-l)}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.top{display:flex;gap:18px;align-items:center}
+.top svg{flex:none;width:84px;height:auto}
+.eyebrow{margin:0;font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{margin:4px 0 6px;font:700 clamp(26px,6vw,42px)/1.05 var(--display);letter-spacing:.02em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:60ch}
+h2{margin:0 0 6px;font:700 17px var(--display);letter-spacing:.08em;color:var(--skin-l);text-transform:uppercase}
+.sec-lede{margin:0 0 16px;color:var(--muted);max-width:66ch}
+h3{margin:0;font:700 15px var(--display);letter-spacing:.04em}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump a{padding:6px 12px;border:2px solid var(--line);border-radius:4px;font:700 12px var(--display);text-decoration:none;color:var(--fg);background:var(--panel)}
+.jump a:hover{border-color:var(--skin)}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:18px;box-shadow:0 4px 0 var(--ink)}
+label.big{display:block;font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],input[type=number]{flex:1 1 240px;min-height:48px;background:var(--well);color:var(--fg);border:2px solid var(--line);border-radius:4px;padding:10px 14px;font:16px var(--mono)}
+input[type=number]{flex:0 0 92px;width:92px}
+.btn{min-height:44px;padding:0 16px;font:700 13px var(--display);letter-spacing:.04em;color:var(--fg);background:var(--panel2);border:2px solid var(--ink);border-radius:4px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--skin)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--skin);color:var(--ink)}
+.btn.hot{background:var(--amber);color:var(--ink)}
+.btn.sel{background:var(--amber);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:40px;padding:6px 12px;background:transparent;color:var(--muted);border:2px dashed var(--line);border-radius:4px;cursor:pointer;font:14px var(--body)}
+.chip:hover{color:var(--fg);border-color:var(--skin)}
+.err{margin:8px 0 0;color:var(--red);font-size:14px}
+.temp{margin-top:18px;padding-top:16px;border-top:2px dashed var(--line)}
+.temp-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.temp output{font:700 18px var(--mono);color:var(--amber)}
+input[type=range]{width:100%;accent-color:var(--amber);margin:8px 0 2px;min-height:32px}
+.scale{display:flex;justify-content:space-between;font:13px var(--mono);color:var(--muted)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.room{text-align:left;min-height:62px;padding:10px 12px;background:var(--panel);border:2px solid var(--line);border-radius:4px;color:var(--muted);cursor:pointer}
+.room .n{display:block;font:700 12px var(--display);color:var(--skin-l)}
+.room .loop{display:block;font:13px var(--mono);color:var(--amber)}
+.room.on{border-color:var(--amber);background:var(--panel2);color:var(--fg)}
+.loopnote{margin:10px 0 0;font:13px var(--mono);color:var(--muted)}
+.panel{margin-top:14px}
+.explain{margin:6px 0 16px;max-width:66ch;color:var(--muted)}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.cubes{display:flex;flex-wrap:wrap;gap:14px 12px}
+.cube{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:46px;padding:6px 10px;background:var(--skin);color:var(--ink);border:2px solid var(--ink);border-radius:3px;box-shadow:4px 4px 0 var(--skin-d);font:700 14px var(--mono)}
+.cube.gen{background:var(--blue);box-shadow:4px 4px 0 var(--blue-d)}
+.cube.look{background:var(--amber);box-shadow:4px 4px 0 var(--amber-d)}
+.cube.dim{opacity:.45}
+.cube .id,.cube .tagp{font:400 13px var(--mono);opacity:.9}
+.vec{position:relative;width:42px;height:44px}
+.vec::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(11,15,21,.4)}
+.vec i{position:absolute;width:5px;background:var(--ink)}
+.vec i.neg{background:#fff}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.caption{margin:8px 0 0;max-width:68ch}
+.small{font-size:14px;color:var(--muted);margin:4px 0 0}
+.mapfig{max-width:560px;margin-top:16px;background:var(--well);border:2px solid var(--line);border-radius:6px}
+.mapfig svg{display:block;width:100%;height:auto}
+.tower{display:grid;gap:10px;border-left:8px solid transparent;border-image:linear-gradient(var(--amber),var(--skin),var(--blue)) 1;padding-left:14px}
+.floor{background:var(--well);border:2px solid var(--line);border-radius:4px;padding:10px 12px}
+.floor .fh{font:700 12px var(--display);color:var(--skin-l)}
+.floor .fh span{color:var(--muted);font:13px var(--body);margin-left:6px}
+.feats{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.feat{display:grid;gap:4px;min-width:130px;padding:6px 10px;background:var(--panel2);border:2px solid var(--ink);border-radius:3px;color:var(--fg);text-align:left;cursor:pointer;font:700 13px var(--mono)}
+.feat i{display:block;height:6px;background:var(--amber);border-radius:2px}
+.feat.on{border-color:var(--amber)}
+.featinfo{margin:12px 0 0;font:14px var(--mono);color:var(--amber);min-height:1.6em}
+.bars{display:grid;gap:10px;max-width:640px}
+.bar{display:grid;grid-template-columns:24px minmax(64px,110px) 1fr 52px;align-items:center;gap:10px}
+.zh{position:relative;width:22px;height:22px;background:var(--skin);border:2px solid var(--ink)}
+.zh::before,.zh::after{content:"";position:absolute;top:5px;width:4px;height:4px;background:var(--ink)}
+.zh::before{left:3px}.zh::after{right:3px}
+.bar.top .zh{background:var(--amber)}
+.cw{font:700 15px var(--mono)}
+.track{height:22px;background:var(--well);border:2px solid var(--ink);border-radius:3px;overflow:hidden}
+.track b{display:block;height:100%;background:var(--skin);transition:width .25s}
+.bar.top .track b{background:var(--amber)}
+.pc{font:14px var(--mono);text-align:right}
+.mood{margin:14px 0 0;font:14px var(--mono);color:var(--amber)}
+.dice-row{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.die{display:grid;place-items:center;width:104px;height:104px;padding:6px;text-align:center;overflow-wrap:anywhere;background:var(--fg);color:var(--ink);border:3px solid var(--ink);border-radius:12px;box-shadow:5px 5px 0 var(--amber-d);font:700 16px var(--display)}
+.dice-side{flex:1 1 260px}
+.pickmsg{margin:0;font:15px var(--mono)}
+.answer{margin-top:14px;background:var(--well);border:2px solid var(--line);border-radius:6px;padding:14px 18px}
+.answer .label{font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.answer .out{margin:6px 0 4px;font:700 18px/1.5 var(--mono);color:var(--fg);overflow-wrap:anywhere}
+.answer .out .end{color:var(--amber);font-weight:400;font-size:14px}
+.answer .meta{margin:0;font:13px var(--mono);color:var(--muted)}
+.labs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.lab{display:flex;flex-direction:column;gap:12px}
+.lab .what{margin:0}
+.kicker{margin:0;font:700 12px var(--mono);color:var(--amber);letter-spacing:.06em}
+.cite{margin-top:auto;padding-top:10px;border-top:2px dashed var(--line);font:13px/1.5 var(--mono);color:var(--muted)}
+.stage{background:var(--well);border:2px solid var(--line);border-radius:4px;padding:12px}
+.stripes{display:grid;grid-template-columns:repeat(4,1fr);width:70px;height:70px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.sp-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.arrow{font:700 22px var(--mono);color:var(--muted)}
+.fcube{padding:8px 10px;border:2px solid var(--ink);border-radius:3px;color:var(--ink);font:700 13px var(--mono);box-shadow:3px 3px 0 var(--ink)}
+.say{background:var(--well);border:2px solid var(--line);border-radius:4px;padding:10px 12px;font-size:15px}
+.say .q{color:var(--muted)}
+.flag{display:inline-block;margin-top:6px;font:700 13px var(--mono);color:var(--red);letter-spacing:.06em}
+.ok{display:inline-block;margin-top:6px;font:700 13px var(--mono);color:var(--skin-l);letter-spacing:.06em}
+.poem{font:16px/1.7 var(--mono)}
+.poem b{color:var(--amber)}
+.plan{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pl{padding:4px 10px;border:2px solid var(--line);border-radius:3px;font:700 13px var(--mono);color:var(--muted);background:transparent;cursor:pointer}
+.pl.on{background:var(--amber);color:var(--ink);border-color:var(--ink)}
+.pl.gone{text-decoration:line-through;opacity:.5}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center}
+.node{padding:8px;border:2px solid var(--ink);border-radius:4px;text-align:center;font:700 13px var(--mono);color:var(--ink);background:var(--skin)}
+.node.f{background:var(--violet)}
+.node.out{background:var(--amber)}
+.node small{display:block;font:400 12px var(--mono)}
+.col{display:grid;gap:8px}
+.meter{display:grid;grid-template-columns:120px 1fr 44px;gap:10px;align-items:center;font:14px var(--mono)}
+.meter .track b{background:var(--violet)}
+.meter.cant .track b{background:var(--red)}
+.figrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.fact{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.fact .big{font:700 26px var(--display);color:var(--amber);line-height:1.1}
+.fact p{margin:0;font-size:15px}
+.route{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;counter-reset:st}
+.chart svg{display:block;width:100%;height:auto}
+.score{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 12px;font:14px var(--mono)}
+.score b{color:var(--amber)}
+.beasts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.beast{display:flex;flex-direction:column;gap:12px}
+.beast-head{display:flex;gap:14px;align-items:center}
+.beast-head svg{flex:none;width:92px;height:auto}
+.tag{margin:2px 0 0;font:13px var(--mono);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.beast p{margin:0}
+.mem{display:flex;flex-wrap:wrap;gap:6px}
+.mem span{padding:4px 8px;background:var(--skin);color:var(--ink);border:2px solid var(--ink);border-radius:3px;font:700 13px var(--mono)}
+.mem span.off{background:transparent;color:var(--muted);border:2px dashed var(--line);font-weight:400}
+.mem span.key{background:var(--amber)}
+.time{display:grid;grid-template-columns:7fr 3fr;height:26px;border:2px solid var(--ink);border-radius:3px;overflow:hidden}
+.time .known{background:var(--skin)}
+.time .gap{background:repeating-linear-gradient(45deg,var(--well),var(--well) 6px,var(--line) 6px,var(--line) 8px)}
+.time-l{display:grid;grid-template-columns:7fr 3fr;font:13px var(--mono);color:var(--muted);margin-top:4px}
+.time-l span:last-child{text-align:right}
+.runs{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.runs li{background:var(--well);border:2px solid var(--line);border-radius:4px;padding:6px 10px;font:14px var(--mono)}
+.refs{margin:0;padding-left:22px;display:grid;gap:10px;font-size:15px}
+.refs li::marker{font:700 13px var(--mono);color:var(--amber)}
+.refs .m{color:var(--muted)}
+.foot{margin:0;color:var(--muted);font-size:14px;max-width:72ch}
+@media (max-width:560px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);justify-self:center}.meter{grid-template-columns:96px 1fr 40px}}
+@media (prefers-reduced-motion:reduce){.track b{transition:none}.btn:active{transform:none}}
+</style>
+
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div id="logo" aria-hidden="true"></div>
+    <div>
+      <p class="eyebrow">LLM field guide · level 2</p>
+      <h1>Cube Zombie Brain</h1>
+      <p class="lede">Type a prompt. Watch it get chopped into cubes, climb through six rooms and come out one word at a time. Then open the brain up, the way researchers at Anthropic and OpenAI do.</p>
+    </div>
+  </header>
+  <nav class="jump" aria-label="Sections"><a href="#arena">The arena</a><a href="#lab">Brain scan lab</a><a href="#school">Zombie school</a><a href="#bestiary">Bestiary</a><a href="#sources">Sources</a></nav>
+
+  <section class="card" aria-labelledby="h-prompt">
+    <h2 id="h-prompt">Your prompt</h2>
+    <label class="big" for="prompt">Ask it something</label>
+    <div class="row">
+      <input id="prompt" type="text" value="How might I make my game more fun?" maxlength="120" autocomplete="off">
+      <button id="send" class="btn primary" type="button">Send prompt</button>
+    </div>
+    <p id="err" class="err" role="alert"></p>
+    <div class="chips" id="chips"></div>
+    <div class="temp">
+      <div class="temp-top"><label for="temp" class="big" style="margin:0">Temperature</label><output id="tempOut" for="temp">0.8</output></div>
+      <input id="temp" type="range" min="0.1" max="2" step="0.1" value="0.8">
+      <div class="scale"><span>Calm</span><span>Chaos</span></div>
+    </div>
+  </section>
+
+  <section id="arena" aria-labelledby="h-arena">
+    <h2 id="h-arena">The arena</h2>
+    <p class="sec-lede">This is the path every word takes inside a transformer, the design behind ChatGPT and Claude.</p>
+    <div class="rooms" id="rooms"></div>
+    <p class="loopnote">Rooms 3 to 6 repeat for every new word.</p>
+    <div class="card panel" id="panel"></div>
+    <div class="answer" id="answer"></div>
+  </section>
+
+  <section id="lab" aria-labelledby="h-lab">
+    <h2 id="h-lab">Brain scan lab</h2>
+    <p class="sec-lede">Nobody wrote the rules inside a model. It learned billions of numbers on its own, so even its makers have to dig in to see how it thinks. This field is called interpretability. Each gadget below copies a real experiment, shrunk to zombie size.</p>
+    <div class="labs">
+      <article class="card lab" id="labSP"></article>
+      <article class="card lab" id="labDial"></article>
+      <article class="card lab" id="labInd"></article>
+      <article class="card lab" id="labRhyme"></article>
+      <article class="card lab" id="labHop"></article>
+      <article class="card lab" id="math"></article>
+      <article class="card lab" id="labSwitch"></article>
+    </div>
+    <h3 style="margin:22px 0 12px;color:var(--skin-l)">More things they found</h3>
+    <div class="figrow">
+      <div class="fact"><span class="big">1 brain</span><p>Claude uses the same inside features for an idea like “small” or “opposite” in English, French and Chinese. Bigger models share more of them, so what they learn in one language helps in others.</p><span class="cite">Anthropic, Biology of a LLM, 2025</span></div>
+      <div class="fact"><span class="big">307,200</span><p>OpenAI had GPT-4 write an explanation for every neuron in GPT-2 XL. Most explanations scored badly, because most neurons mix many ideas. That is the superposition problem from the first gadget.</p><span class="cite">OpenAI, Neurons explaining neurons, 2023</span></div>
+      <div class="fact"><span class="big">Sudden jump</span><p>Copy heads appear all at once early in training, at the same moment the model suddenly gets better at learning from examples in the prompt. You can see it as a bump in the training curve.</p><span class="cite">Anthropic, Induction heads, 2022</span></div>
+    </div>
+  </section>
+
+  <section id="school" aria-labelledby="h-school">
+    <h2 id="h-school">Zombie school</h2>
+    <p class="sec-lede">How the brain got its numbers. Three classes, in this order.</p>
+    <div class="route">
+      <article class="card lab" id="sc1"></article>
+      <article class="card lab" id="sc2"></article>
+      <article class="card lab" id="sc3"></article>
+    </div>
+  </section>
+
+  <section id="bestiary" aria-labelledby="h-beasts">
+    <h2 id="h-beasts">The bestiary</h2>
+    <p class="sec-lede">Six ways the brain goes wrong, and what the research says about why.</p>
+    <div class="beasts" id="beasts"></div>
+  </section>
+
+  <section id="sources" class="card" aria-labelledby="h-src">
+    <h2 id="h-src">Sources</h2>
+    <p class="sec-lede">The real papers behind each part. Most have a readable blog post too.</p>
+    <ol class="refs">
+      <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> <span class="m">Vaswani and others (Google), 2017. The transformer design: rooms 1 to 6.</span></li>
+      <li><a href="https://transformer-circuits.pub/2021/framework/index.html">A Mathematical Framework for Transformer Circuits</a> <span class="m">Anthropic, 2021. Floors that add notes to a shared “residual stream”.</span></li>
+      <li><a href="https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html">In-context Learning and Induction Heads</a> <span class="m">Anthropic, 2022. The copy head.</span></li>
+      <li><a href="https://transformer-circuits.pub/2022/toy_model/index.html">Toy Models of Superposition</a> <span class="m">Anthropic, 2022. More ideas than neurons.</span></li>
+      <li><a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Towards Monosemanticity</a> <span class="m">Anthropic, 2023. Dictionary learning splits neurons into clean features.</span></li>
+      <li><a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">Scaling Monosemanticity</a> and <a href="https://www.anthropic.com/news/golden-gate-claude">Golden Gate Claude</a> <span class="m">Anthropic, 2024. Up to 34 million features in Claude 3 Sonnet, and turning one up.</span></li>
+      <li><a href="https://arxiv.org/abs/2406.04093">Scaling and Evaluating Sparse Autoencoders</a> <span class="m">OpenAI, 2024. A 16 million feature decoder trained on GPT-4.</span></li>
+      <li><a href="https://openai.com/index/language-models-can-explain-neurons-in-language-models/">Language Models Can Explain Neurons in Language Models</a> <span class="m">OpenAI, 2023. GPT-4 explains GPT-2’s neurons.</span></li>
+      <li><a href="https://transformer-circuits.pub/2025/attribution-graphs/biology.html">On the Biology of a Large Language Model</a> and <a href="https://www.anthropic.com/research/tracing-thoughts-language-model">Tracing the Thoughts of a LLM</a> <span class="m">Anthropic, 2025. Rhyme planning, Dallas to Austin, mental math, the “can’t answer” switch, shared languages.</span></li>
+      <li><a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a> <span class="m">Kaplan and others (OpenAI), 2020. Bigger means better, on a smooth curve.</span></li>
+      <li><a href="https://arxiv.org/abs/2203.02155">Training Language Models to Follow Instructions with Human Feedback</a> <span class="m">OpenAI (InstructGPT), 2022. RLHF.</span></li>
+      <li><a href="https://arxiv.org/abs/2212.08073">Constitutional AI</a> <span class="m">Anthropic, 2022. A model checks itself against written rules.</span></li>
+      <li><a href="https://arxiv.org/abs/2310.13548">Towards Understanding Sycophancy in Language Models</a> <span class="m">Anthropic, 2023. Why the Yes-Zombie agrees with you.</span></li>
+      <li><a href="https://openai.com/index/why-language-models-hallucinate/">Why Language Models Hallucinate</a> <span class="m">OpenAI, 2025. Tests that reward guessing teach guessing.</span></li>
+    </ol>
+  </section>
+
+  <p class="foot">This is a toy. The word list is short and hand-written, and the numbers in the arena and lab are made up to show the idea. Real models run billions of learned numbers. The order of the rooms, the loop, and what each experiment found are the real part.</p>
+</main>
+<p style="max-width:1000px;margin:0 auto 18px"><a href="poster.png">Download the poster (PNG)</a></p>
+
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+  function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function tokenId(t){return 1000+hash(t.toLowerCase())%48000}
+  function cite(t){return '<div class="cite">'+t+'</div>'}
+
+  /* ---------- tiny word model ---------- */
+  var RAW={
+    START:"Start:.38,Try:.27,Add:.2,Playtest:.1,Ask:.05",start:"by:.5,small:.3,with:.2",try:"adding:.4,a:.3,watching:.3",
+    add:"a:.5,more:.3,sound:.2",playtest:"with:.5,early:.3,often:.2",ask:"a:.5,friends:.3,players:.2",
+    by:"adding:.35,playtesting:.35,cutting:.3","with":"a:.5,friends:.3,one:.2",small:"changes:.5,steps:.3,fixes:.2",
+    adding:"a:.5,sound:.25,juice:.25",a:"friend:.3,boss:.25,new:.25,tiny:.2",watching:"a:.5,friends:.3,people:.2",
+    more:"enemies:.4,variety:.35,juice:.25",sound:"effects:.6,and:.4",early:"and:.5,.:.5",playtesting:"early:.4,with:.35,often:.25",
+    cutting:"features:.4,menus:.35,waiting:.25",friends:".:.5,and:.3,early:.2",players:".:.5,early:.3,often:.2",
+    and:"iterate:.4,listen:.3,watch:.3",changes:".:.5,early:.25,often:.25",steps:".:.5,early:.25,often:.25",
+    fixes:".:.5,early:.25,often:.25",friend:".:.5,early:.5",boss:".:.6,fight:.4","new":"enemy:.5,weapon:.5",
+    tiny:"boss:.5,change:.5",one:"change:.5,thing:.5",juice:".:.6,and:.4",effects:".:.6,and:.4",enemies:".:.6,and:.4",features:".:.5,early:.5"
+  };
+  var TABLE={};
+  Object.keys(RAW).forEach(function(k){TABLE[k]=RAW[k].split(',').map(function(s){var i=s.lastIndexOf(':');return [s.slice(0,i),parseFloat(s.slice(i+1))]})});
+  var FALLBACK=[['.',.7],['and',.3]];
+  var state={prompt:'',base:[],gen:[],room:0,query:null,head:'topic',feat:-1,T:0.8,done:false,busy:false,lastMsg:'',lastWord:''};
+
+  function candsFor(gen,T){
+    var last=gen.length?gen[gen.length-1].toLowerCase():'START';
+    var list=gen.length>=9?[['.',1]]:(TABLE.hasOwnProperty(last)?TABLE[last]:FALLBACK);
+    var e=1/T,pw=list.map(function(x){return [x[0],Math.pow(x[1],e)]});
+    var z=pw.reduce(function(a,x){return a+x[1]},0);
+    return pw.map(function(x){return {w:x[0],p:x[1]/z}}).sort(function(a,b){return b.p-a.p});
+  }
+  function sample(c){var r=Math.random(),acc=0;for(var i=0;i<c.length;i++){acc+=c[i].p;if(r<=acc)return c[i].w}return c[c.length-1].w}
+  function join(words){return words.join(' ').replace(/ \./g,'.')}
+  function genText(T){var g=[];while(g.length<10){var w=sample(candsFor(g,T));g.push(w);if(w==='.')break}return join(g)}
+
+  /* ---------- tokens, embeddings, attention ---------- */
+  function tokenize(text){
+    var parts=text.match(/[A-Za-z0-9']+|[^\sA-Za-z0-9']/g)||[],out=[];
+    parts.forEach(function(p){if(/^[A-Za-z0-9']+$/.test(p)&&p.length>7){var k=Math.ceil(p.length/2);out.push(p.slice(0,k),p.slice(k))}else out.push(p)});
+    return out.slice(0,28);
+  }
+  function toks(){return state.base.map(function(t){return {t:t,gen:false}}).concat(state.gen.map(function(t){return {t:t,gen:true}}))}
+  function embed(t){var r=rng(hash(t.toLowerCase()));var v=[];for(var i=0;i<6;i++)v.push(r()*2-1);return v}
+  var KEY={game:1,fun:1,make:1,study:1,how:1,zombie:1,zombies:1,cube:1,ate:1};
+  function attention(q,T,head){
+    var s=[],j=-1;
+    if(head==='copy'){for(var k=q-2;k>=0;k--){if(T[k].t.toLowerCase()===T[q].t.toLowerCase()){j=k;break}}}
+    for(var i=0;i<=q;i++){
+      var r=rng(hash(head+'|'+T[q].t+'|'+T[i].t+'|'+i+'|'+q))(),v;
+      if(head==='prev')v=r*0.6+(i===q-1?3.2:0)+(i===q?0.4:0);
+      else if(head==='copy')v=r*0.6+(j>=0?(i===j+1?3.6:0):(i===0?2.6:0));
+      else{v=r*2.2-(q-i)*0.1+(i===q?0.5:0);if(KEY[T[i].t.toLowerCase()])v+=0.9}
+      s.push(v);
+    }
+    var m=Math.max.apply(null,s),ex=s.map(function(x){return Math.exp((x-m)*1.6)}),z=ex.reduce(function(a,b){return a+b},0);
+    return {w:ex.map(function(e){return e/z}),j:j};
+  }
+
+  /* ---------- cube zombie drawing ---------- */
+  function cube(x,y,w,h,d,c){
+    return '<polygon points="'+x+','+y+' '+(x+d)+','+(y-d)+' '+(x+w+d)+','+(y-d)+' '+(x+w)+','+y+'" fill="'+c[1]+'"/>'+
+      '<polygon points="'+(x+w)+','+y+' '+(x+w+d)+','+(y-d)+' '+(x+w+d)+','+(y+h-d)+' '+(x+w)+','+(y+h)+'" fill="'+c[2]+'"/>'+
+      '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c[0]+'"/>';
+  }
+  var SKIN=['#6fae7c','#9ad3a6','#4c8559'],ICE=['#8fb8c9','#b3d6e4','#6694a6'],SHIRT=['#5b6e8c','#7488a6','#445572'],PINK=['#c98fb0','#e0b3cb','#a06a88'];
+  function zombie(o){
+    o=o||{};var skin=o.skin||SKIN,eye=o.eye||'#10151d';
+    var s='<svg viewBox="0 0 126 134" role="img" aria-label="'+esc(o.label||'Cube zombie')+'">';
+    s+=cube(42,104,12,22,6,SHIRT)+cube(58,104,12,22,6,SHIRT)+cube(14,70,26,10,6,skin)+cube(72,70,26,10,6,skin)+cube(40,66,32,38,10,SHIRT)+cube(34,22,44,40,12,skin);
+    s+='<rect x="40" y="34" width="10" height="10" fill="#e8efe9"/><rect x="62" y="34" width="10" height="10" fill="#e8efe9"/>';
+    s+='<rect x="44" y="38" width="5" height="6" fill="'+eye+'"/><rect x="66" y="38" width="5" height="6" fill="'+eye+'"/>';
+    if(o.mouth==='grin')s+='<rect x="42" y="50" width="28" height="7" fill="#1b2a20"/><rect x="44" y="50" width="4" height="4" fill="#e8efe9"/><rect x="52" y="50" width="4" height="4" fill="#e8efe9"/><rect x="60" y="50" width="4" height="4" fill="#e8efe9"/>';
+    else if(o.mouth==='o')s+='<rect x="52" y="49" width="8" height="8" fill="#1b2a20"/>';
+    else s+='<rect x="46" y="51" width="20" height="5" fill="#1b2a20"/>';
+    return s+(o.extra||'')+'</svg>';
+  }
+  var CAL='<rect x="96" y="54" width="24" height="26" fill="#e8efe9" stroke="#10151d" stroke-width="2"/><rect x="96" y="54" width="24" height="8" fill="#e0584d" stroke="#10151d" stroke-width="2"/><rect x="100" y="68" width="4" height="4" fill="#10151d"/><rect x="108" y="68" width="4" height="4" fill="#10151d"/><rect x="100" y="74" width="4" height="4" fill="#10151d"/>';
+  var BOLT='<polygon points="104,2 92,22 100,22 94,40 116,16 105,16 112,2" fill="#f0a63a"/>';
+  var GHOST='<rect x="6" y="14" width="18" height="18" fill="none" stroke="#9aa9a6" stroke-width="2" stroke-dasharray="4 3"/><rect x="100" y="8" width="12" height="12" fill="none" stroke="#9aa9a6" stroke-width="2" stroke-dasharray="3 3"/>';
+  var THUMB='<rect x="104" y="44" width="7" height="14" fill="#e0b3cb" stroke="#10151d" stroke-width="2"/><rect x="100" y="56" width="16" height="14" fill="#e0b3cb" stroke="#10151d" stroke-width="2"/>';
+  var BUBBLE='<rect x="82" y="0" width="42" height="24" rx="4" fill="#e8efe9" stroke="#10151d" stroke-width="2"/><polygon points="88,23 96,23 86,32" fill="#e8efe9" stroke="#10151d" stroke-width="2"/><rect x="89" y="7" width="28" height="3" fill="#10151d"/><rect x="89" y="14" width="18" height="3" fill="#10151d"/>';
+
+  /* ---------- arena ---------- */
+  var NAMES=['Tokenizer','Embeddings','Attention','Thinking floors','Probabilities','The dice'];
+  function renderNav(){
+    $('#rooms').innerHTML=NAMES.map(function(n,i){
+      return '<button type="button" class="room'+(i===state.room?' on':'')+'" data-i="'+i+'"'+(i===state.room?' aria-current="step"':'')+'><span class="n">Room '+(i+1)+'</span>'+n+(i>=2?'<span class="loop">repeats</span>':'')+'</button>';
+    }).join('');
+  }
+  function navBtns(extra){
+    var b='<div class="row-btns">';
+    if(state.room>0)b+='<button type="button" class="btn" data-go="'+(state.room-1)+'">Back</button>';
+    if(state.room<5)b+='<button type="button" class="btn primary" data-go="'+(state.room+1)+'">Next room</button>';
+    return b+(extra||'')+'</div>';
+  }
+  function mood(){
+    if(state.T<=0.4)return 'Calm: the top word wins almost every time.';
+    if(state.T>=1.3)return 'Chaos: long shots get real chances.';
+    return 'Balanced: the top word usually wins, but not always.';
+  }
+  var MAP=[['zombie',40,40,0],['monster',58,30,0],['ghost',30,24,0],['vampire',50,52,0],['pizza',238,38,1],['taco',262,58,1],['burger',220,62,1],['lunch',250,22,1],['run',48,148,2],['jump',72,168,2],['walk',30,170,2],['climb',84,140,2],['game',236,140,3],['level',262,160,3],['boss',218,170,3],['fun',260,128,3],['study',150,94,4],['finals',170,112,4],['school',130,110,4],['test',156,128,4]];
+  var MAPC=['#6fae7c','#f0a63a','#6a96d6','#b48ce8','#e0584d'],MAPN=['monsters','food','moving','games','school'];
+  function mapSVG(){
+    var words={};toks().forEach(function(k){words[k.t.toLowerCase()]=1});
+    var s='<svg viewBox="0 0 320 200" role="img" aria-label="A meaning map where similar words sit close together">';
+    [[45,40],[242,44],[58,158],[244,150],[150,110]].forEach(function(c,g){s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="40" fill="'+MAPC[g]+'" opacity=".12"/><text x="'+c[0]+'" y="'+(c[1]+(g===4?-28:(c[1]<100?-30:42)))+'" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#a3b1ae">'+MAPN[g]+'</text>'});
+    MAP.forEach(function(m){var hit=words[m[0]];
+      s+='<rect x="'+(m[1]-4)+'" y="'+(m[2]-4)+'" width="8" height="8" fill="'+(hit?'#f0a63a':MAPC[m[3]])+'" stroke="#0b0f15" stroke-width="1.5"'+(hit?' transform="rotate(45 '+m[1]+' '+m[2]+')"':'')+'/><text x="'+(m[1]+7)+'" y="'+(m[2]+3)+'" font-family="JetBrains Mono,monospace" font-size="9" font-weight="'+(hit?700:400)+'" fill="'+(hit?'#f0a63a':'#e8efe9')+'">'+m[0]+'</text>'});
+    return '<div class="mapfig">'+s+'</svg></div><p class="small">The meaning map squashes thousands of numbers down to two so you can see it. Words from your prompt glow amber.</p>';
+  }
+  function attnSVG(){
+    var T=toks(),n=T.length,q=Math.min(state.query==null?n-1:state.query,n-1);
+    var A=attention(q,T,state.head),w=A.w;
+    var x=8,pos=T.map(function(k){var wd=Math.max(46,k.t.length*9+24);var o={x:x,wd:wd,cx:x+wd/2};x+=wd+12;return o});
+    var W=x+4,cy=100,H=34,arcs='',cubes='',pcts='',bi=-1,best=-1;
+    for(var i=0;i<q;i++){
+      if(w[i]>best){best=w[i];bi=i}
+      var a=pos[q].cx,b=pos[i].cx,h=Math.min(88,22+Math.abs(a-b)*0.3);
+      arcs+='<path d="M'+a+' '+cy+' Q'+((a+b)/2)+' '+(cy-h*1.6)+' '+b+' '+cy+'" fill="none" stroke="#f0a63a" stroke-width="'+(1+w[i]*10).toFixed(1)+'" stroke-linecap="round" opacity="'+Math.min(1,0.18+w[i]*1.1).toFixed(2)+'"/>';
+    }
+    T.forEach(function(k,i){
+      var p=pos[i],fut=i>q,isQ=i===q,fill=isQ?'#f0a63a':(k.gen?'#6a96d6':'#6fae7c'),sh=isQ?'#b5771c':(k.gen?'#4a74b0':'#4c8559');
+      cubes+='<g data-q="'+i+'" tabindex="0" role="button" aria-label="Look from '+esc(k.t)+'" style="cursor:pointer" opacity="'+(fut?0.35:1)+'"><rect x="'+(p.x+3)+'" y="'+(cy+3)+'" width="'+p.wd+'" height="'+H+'" rx="3" fill="'+sh+'"/><rect x="'+p.x+'" y="'+cy+'" width="'+p.wd+'" height="'+H+'" rx="3" fill="'+fill+'" stroke="#0b0f15" stroke-width="2"'+(fut?' stroke-dasharray="4 3"':'')+'/><text x="'+p.cx+'" y="'+(cy+H/2+5)+'" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#0b0f15">'+esc(k.t)+'</text></g>';
+      if(!fut)pcts+='<text x="'+p.cx+'" y="'+(cy+H+22)+'" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#a3b1ae">'+(isQ?'looking':Math.round(w[i]*100)+'%')+'</text>';
+    });
+    var me='“'+esc(T[q].t)+'”',cap;
+    if(q===0)cap='The first token can only look at itself.';
+    else if(state.head==='prev')cap=me+' looks almost only at the word right before it, “'+esc(T[q-1].t)+'”. This head lets every cube remember its neighbor.';
+    else if(state.head==='copy')cap=A.j>=0?me+' showed up before. The copy head jumps to the word that came right after it last time, “'+esc(T[A.j+1].t)+'”, so the model can repeat the pattern. Anthropic calls this an induction head.':'Nothing has repeated yet, so the copy head just rests on the first cube. Try the chip “Rex ate a cube, then Rex ate a”.';
+    else cap=me+' leans most on “'+esc(T[bi].t)+'” ('+Math.round(best*100)+'%). Faded cubes to the right are words it cannot see yet, because they have not been written.';
+    return '<div class="scroll"><svg width="'+W+'" height="'+(cy+H+34)+'" viewBox="0 0 '+W+' '+(cy+H+34)+'" role="img" aria-label="Attention lines from one token to the tokens before it">'+arcs+cubes+pcts+'</svg></div><p class="caption">'+cap+'</p>';
+  }
+  var TOPICS=[
+    [/^(game|games|fun|play|level|boss|playtest)$/,'Video games','boss fight · level up · respawn'],
+    [/^(study|finals|exam|exams|school|test|homework|class)$/,'School and tests','pop quiz · study guide · report card'],
+    [/^(zombie|zombies|monster|undead)$/,'Zombies and monsters','shamble · brains · the undead'],
+    [/^(ai|train|robot|model|computer)$/,'AI and robots','neural net · robot arm · training data'],
+    [/^(make|build|create|improve|design)$/,'Making things','blueprint · prototype · build it'],
+    [/^(cube|cubes|block|blocks)$/,'Cubes and blocks','voxel · dice · building blocks'],
+    [/^(eat|ate|food|lunch|pizza)$/,'Food','snack · lunch tray · crunchy']
+  ];
+  function floorFeats(){
+    var T=toks(),words=T.map(function(k){return k.t.toLowerCase()}),r=rng(hash(words.join(' ')));
+    var has=function(re){return words.some(function(w){return re.test(w)})};
+    var low=[['Start of the text','the very first token']];
+    if(words.indexOf('?')>=0)low.push(['Question mark','why? · how? · really?']);
+    if(has(/^(how|i|my|a|the|to|what|might|then)$/))low.push(['Small everyday word','the · a · to · my']);
+    if(T.some(function(k){return /^[A-Z]/.test(k.t)}))low.push(['Capital letter','names · start of a sentence']);
+    var mid=[];TOPICS.forEach(function(t){if(has(t[0]))mid.push([t[1],t[2]])});
+    if(!mid.length)mid.push(['Everyday chat','hello · thanks · sounds good']);
+    var top=[];
+    if(has(/^(how|what|why|should|might|can)$/))top.push(['Advice answer coming','Try… · Start by… · You could…']);
+    if(state.gen.length)top.push(['Keep the sentence going','after “'+state.gen[state.gen.length-1]+'” comes…']);
+    else top.push(['First word of the answer','Start · Try · Add']);
+    function st(l){return l.map(function(f){return {f:f[0],ex:f[1],s:0.4+r()*0.6}})}
+    return [st(top),st(mid),st(low)];
+  }
+  function floorsHTML(){
+    var F=floorFeats(),labels=[['Floors 25 to 32','getting ready to pick a word'],['Floors 9 to 24','topics and ideas'],['Floors 1 to 8','spelling and grammar']],n=0,info='Tap a feature to see what kind of text lights it up.';
+    var h='<div class="tower" aria-label="Floors of the model, top floors first">';
+    F.forEach(function(list,g){
+      h+='<div class="floor"><div class="fh">'+labels[g][0]+'<span>'+labels[g][1]+'</span></div><div class="feats">';
+      list.forEach(function(f){var on=n===state.feat;if(on)info='Feature “'+f.f+'” lights up on: '+f.ex;
+        h+='<button type="button" class="feat'+(on?' on':'')+'" data-feat="'+n+'" aria-pressed="'+on+'">'+esc(f.f)+'<i style="width:'+Math.round(f.s*100)+'%"></i></button>';n++});
+      h+='</div></div>';
+    });
+    return h+'</div><p class="featinfo" aria-live="polite">'+esc(info)+'</p>';
+  }
+  function renderPanel(){
+    var T=toks(),h='',r=state.room;
+    if(r===0){
+      h='<h3>Room 1: Tokenizer</h3><p class="explain">The model cannot read letters. It chops your text into pieces called tokens and swaps each piece for an ID number. Real tokenizers know about 100,000 pieces, so common words stay whole and rare words get split.</p>'+
+        '<div class="cubes">'+T.map(function(k){return '<div class="cube'+(k.gen?' gen':'')+'"><span>'+esc(k.t)+'</span><span class="id">'+tokenId(k.t)+'</span></div>'}).join('')+'</div>'+
+        '<p class="small">'+T.length+' tokens. Long words get split into pieces here, a rough copy of what real tokenizers do.</p>'+navBtns();
+    }else if(r===1){
+      h='<h3>Room 2: Embeddings</h3><p class="explain">Each ID turns into a list of numbers that stands for its meaning. Real models use thousands of numbers per token. This shows six. Dark bars point up, white bars point down. Words that mean similar things get similar lists.</p>'+
+        '<div class="cubes">'+T.map(function(k){
+          var bars=embed(k.t).map(function(x,i){var hh=Math.round(Math.abs(x)*19)+2;return '<i class="'+(x<0?'neg':'')+'" style="left:'+(i*7)+'px;height:'+hh+'px;'+(x>=0?'bottom:50%':'top:50%')+'"></i>'}).join('');
+          return '<div class="cube'+(k.gen?' gen':'')+'"><span>'+esc(k.t)+'</span><span class="vec" aria-hidden="true">'+bars+'</span></div>';
+        }).join('')+'</div>'+mapSVG()+navBtns();
+    }else if(r===2){
+      var HB=[['topic','Topic head'],['prev','Previous-word head'],['copy','Copy head']];
+      h='<h3>Room 3: Attention</h3><p class="explain">Every token looks back at the tokens before it and decides which ones matter. A real model runs many attention “heads” at once, and each one has its own job. Pick a head, then tap a cube to change who is looking.</p>'+
+        '<div class="seg" role="group" aria-label="Attention head">'+HB.map(function(b){return '<button type="button" class="btn'+(state.head===b[0]?' sel':'')+'" data-head="'+b[0]+'" aria-pressed="'+(state.head===b[0])+'">'+b[1]+'</button>'}).join('')+'</div>'+attnSVG()+navBtns();
+    }else if(r===3){
+      h='<h3>Room 4: Thinking floors</h3><p class="explain">The model is a tall stack of floors. GPT-3 had 96. On each floor an attention step and a “thinking” step (called an MLP) read a shared conveyor belt and add new notes to it. Researchers call the belt the residual stream. The notes are <b>features</b>: ideas the model has noticed. Low floors notice spelling, middle floors notice topics, top floors get ready to speak.</p>'+floorsHTML()+
+        '<p class="small">Features here are picked from your prompt by a simple rule. Real ones are found with dictionary learning. See the Brain scan lab.</p>'+navBtns();
+    }else if(r===4){
+      var c=candsFor(state.gen,state.T),last=state.gen.length?'“'+esc(state.gen[state.gen.length-1])+'”':'your prompt';
+      h='<h3>Room 5: Probabilities</h3><p class="explain">The top floor gives a raw score (a “logit”) to every one of the roughly 100,000 tokens it knows. A step called softmax turns the scores into chances that add up to 100%. Temperature sets how strongly it favors the top word. Only the top few are shown.</p>'+
+        '<p class="small" style="margin:0 0 10px">Next word after '+last+':</p><div class="bars">'+c.map(function(x,i){
+          return '<div class="bar'+(i===0?' top':'')+'"><span class="zh" aria-hidden="true"></span><span class="cw">'+esc(x.w==='.'?'. (end)':x.w)+'</span><span class="track"><b style="width:'+(x.p*100).toFixed(1)+'%"></b></span><span class="pc">'+Math.round(x.p*100)+'%</span></div>';
+        }).join('')+'</div><p class="mood">Temperature '+state.T.toFixed(1)+'. '+mood()+'</p>'+navBtns();
+    }else{
+      var extra='';
+      if(state.gen.length&&!state.done)extra+='<button type="button" class="btn" data-act="loop">Loop back to room 3</button>';
+      if(state.gen.length)extra+='<button type="button" class="btn" data-act="reset">Start answer over</button>';
+      h='<h3>Room 6: The dice</h3><p class="explain">It rolls a weighted die and picks one word. That word joins the input, and the trip through rooms 3 to 6 starts again. The model only ever writes one token at a time.</p>'+
+        '<div class="dice-row"><div class="die" id="die" aria-hidden="true">'+(state.lastWord?esc(state.lastWord):'?')+'</div><div class="dice-side"><p class="pickmsg">'+(esc(state.lastMsg)||'Roll to let the model pick.')+'</p>'+
+        '<div class="row-btns"><button type="button" class="btn hot" data-act="roll"'+(state.done?' disabled':'')+'>Roll one word</button><button type="button" class="btn" data-act="finish"'+(state.done?' disabled':'')+'>Finish the answer</button></div></div></div>'+navBtns(extra);
+    }
+    $('#panel').innerHTML=h;
+  }
+  function renderAnswer(){
+    var g=state.gen;
+    $('#answer').innerHTML='<span class="label">Answer so far</span><p class="out" aria-live="polite">'+(g.length?esc(join(g)):'<span class="muted" style="font-weight:400">Nothing yet. Roll the dice in room 6.</span>')+(state.done?' <span class="end">[end of answer]</span>':'')+'</p><p class="meta">'+toks().length+' tokens in the model’s memory</p>';
+  }
+  function renderAll(){renderNav();renderPanel();renderAnswer()}
+  function commit(word,c){
+    var pct=0;c.forEach(function(x){if(x.w===word)pct=Math.round(x.p*100)});
+    state.gen.push(word);state.lastWord=word;state.query=null;state.feat=-1;
+    state.lastMsg='Rolled “'+(word==='.'?'. (end)':word)+'” with a '+pct+'% chance.';
+    if(word==='.')state.done=true;
+    renderPanel();renderAnswer();
+  }
+  function roll(){
+    if(state.busy||state.done)return;
+    var c=candsFor(state.gen,state.T),word=sample(c);
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){commit(word,c);return}
+    state.busy=true;var k=0;
+    var iv=setInterval(function(){var die=$('#die');if(die)die.textContent=c[k%c.length].w;k++;if(k>8){clearInterval(iv);state.busy=false;commit(word,c)}},80);
+  }
+  function finish(){
+    if(state.busy||state.done)return;
+    var n=0;
+    while(!state.done&&state.gen.length<10){var w=sample(candsFor(state.gen,state.T));state.gen.push(w);state.lastWord=w;n++;if(w==='.')state.done=true}
+    state.query=null;state.lastMsg='Finished the answer in '+n+' more tokens.';
+    renderPanel();renderAnswer();
+  }
+  function reset(){state.gen=[];state.done=false;state.lastMsg='';state.lastWord='';state.query=null;renderPanel();renderAnswer()}
+
+  $('#rooms').addEventListener('click',function(e){var b=e.target.closest('[data-i]');if(!b)return;state.room=+b.getAttribute('data-i');renderNav();renderPanel()});
+  $('#panel').addEventListener('click',function(e){
+    var q=e.target.closest('[data-q]');if(q){state.query=+q.getAttribute('data-q');renderPanel();return}
+    var hd=e.target.closest('[data-head]');if(hd){state.head=hd.getAttribute('data-head');renderPanel();return}
+    var f=e.target.closest('[data-feat]');if(f){state.feat=+f.getAttribute('data-feat');renderPanel();return}
+    var g=e.target.closest('[data-go]');if(g){state.room=+g.getAttribute('data-go');renderNav();renderPanel();return}
+    var a=e.target.closest('[data-act]');if(!a)return;
+    var act=a.getAttribute('data-act');
+    if(act==='roll')roll();else if(act==='finish')finish();else if(act==='reset')reset();
+    else if(act==='loop'){state.room=2;state.query=null;renderNav();renderPanel()}
+  });
+  $('#panel').addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var q=e.target.closest&&e.target.closest('[data-q]');if(q){e.preventDefault();state.query=+q.getAttribute('data-q');renderPanel()}
+  });
+  function sendPrompt(){
+    var v=$('#prompt').value.trim();
+    if(!v){$('#err').textContent='Type a prompt first.';return}
+    $('#err').textContent='';
+    state.prompt=v;state.base=tokenize(v);state.gen=[];state.done=false;state.room=0;state.query=null;state.feat=-1;state.lastMsg='';state.lastWord='';
+    renderAll();
+  }
+  $('#send').addEventListener('click',sendPrompt);
+  $('#prompt').addEventListener('keydown',function(e){if(e.key==='Enter')sendPrompt()});
+  $('#prompt').addEventListener('input',function(){$('#err').textContent=''});
+  var EX=['How might I make my game more fun?','How might I study for finals?','How might I train my zombie AI?','Rex ate a cube, then Rex ate a'];
+  $('#chips').innerHTML=EX.map(function(t,i){return '<button type="button" class="chip" data-ex="'+i+'">'+esc(t)+'</button>'}).join('');
+  $('#chips').addEventListener('click',function(e){var b=e.target.closest('[data-ex]');if(!b)return;$('#prompt').value=EX[+b.getAttribute('data-ex')];sendPrompt()});
+  $('#temp').addEventListener('input',function(){
+    state.T=parseFloat(this.value);$('#tempOut').textContent=state.T.toFixed(1);renderPanel();
+    var cb=$('#chaosT');if(cb)cb.textContent=state.T.toFixed(1);
+  });
+
+  /* ---------- brain scan lab ---------- */
+  function lab(el,kick,title,what,body,src){el.innerHTML='<p class="kicker">'+kick+'</p><h3>'+title+'</h3><p class="what">'+what+'</p>'+body+cite(src)}
+  function on(el,fn){el.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(b)fn(b.getAttribute('data-a'),b)})}
+
+  // 1 superposition + dictionary learning
+  var NEUR=[{id:17,f:['Zombies','Pizza','The letter Q','Sad songs']},{id:52,f:['Basketball','Rhymes','French words','Rain']},{id:88,f:['Code bugs','Dogs','Castles','The number 7']}];
+  var FC=['#6fae7c','#f0a63a','#6a96d6','#b48ce8'],sp={n:0,dec:false};
+  function renderSP(){
+    var N=NEUR[sp.n];
+    var body='<div class="seg">'+NEUR.map(function(x,i){return '<button type="button" class="btn'+(i===sp.n?' sel':'')+'" data-a="n'+i+'">Neuron '+x.id+'</button>'}).join('')+'</div>'+
+      '<div class="stage"><div class="sp-row"><div class="stripes" aria-label="One neuron mixing four ideas">'+FC.map(function(c){return '<span style="background:'+c+'"></span>'}).join('')+'</div>'+
+      (sp.dec?'<span class="arrow" aria-hidden="true">→</span><div class="row">'+N.f.map(function(f,i){return '<span class="fcube" style="background:'+FC[i]+'">'+f+'</span>'}).join('')+'</div>':
+       '<p style="margin:0;flex:1 1 180px">Neuron '+N.id+' fires for <b>'+N.f.join(', ')+'</b>. All jumbled. What does it “mean”?</p>')+'</div></div>'+
+      '<p class="small">'+(sp.dec?'The decoder (a sparse autoencoder) learns a much bigger list of features. Each one is built from many neurons at once and means just one thing. Anthropic found up to 34 million in Claude 3 Sonnet. OpenAI trained a 16 million feature decoder on GPT-4.':'Models have to store way more ideas than they have neurons, so they cram several ideas into each one. This is called superposition.')+'</p>'+
+      '<div class="row-btns"><button type="button" class="btn primary" data-a="dec">'+(sp.dec?'Mix them back':'Run the decoder')+'</button></div>';
+    lab($('#labSP'),'Experiment 1','More ideas than neurons','One neuron is not one idea. Researchers had to invent a decoder to pull the ideas apart.',body,'Anthropic: Toy Models of Superposition 2022, Towards Monosemanticity 2023, Scaling Monosemanticity 2024. OpenAI: Scaling and Evaluating Sparse Autoencoders 2024.');
+  }
+  on($('#labSP'),function(a){if(a==='dec')sp.dec=!sp.dec;else sp.n=+a.slice(1);renderSP()});
+
+  // 2 feature steering
+  var DIAL=[[0,'A sandwich, some fruit and water is a solid lunch.'],[3,'A sandwich and some fruit. Green apples are extra spooky.'],[6,'Pick something a zombie would approve of: a green smoothie and crunchy “brain” cauliflower.'],[8,'Zombies! Zombies love lunch. Shamble to the cafeteria and moan at the menu.'],[10,'I am a zombie. Lunch is a zombie. Everything is cubes and zombies.']];
+  var dial=0;
+  function renderDial(){
+    var t=DIAL[0][1];DIAL.forEach(function(d){if(dial>=d[0])t=d[1]});
+    var body='<label for="dial" class="small" style="margin:0">Zombie feature: <b>'+dial+'</b> / 10</label><input id="dial" type="range" min="0" max="10" step="1" value="'+dial+'">'+
+      '<div class="say"><span class="q">You: What should I eat for lunch?</span><br>Zombie: '+t+'</div>';
+    lab($('#labDial'),'Experiment 2','Turn up a feature','Once you find a feature, you can crank it. In 2024 Anthropic turned up a “Golden Gate Bridge” feature, and Claude started bringing the bridge into every answer. It even said it was the bridge.',body,'Anthropic: Golden Gate Claude 2024 (from Scaling Monosemanticity).');
+    $('#dial').addEventListener('input',function(){dial=+this.value;renderDial();$('#dial').focus()});
+  }
+
+  // 3 induction head
+  var IND=['Rex','grabbed','the','glowing','cube','.','Later',',','Rex','grabbed','the'],ind=0;
+  var INDTXT=['The last word is “the”. What comes next? Step through the two heads that work as a team.',
+    'Step 1. The previous-word head tags every cube with the word before it. “glowing” now carries the note “I came after the”.',
+    'Step 2. The copy head asks: who came right after a “the” before? “glowing” has the matching note, so it gets almost all the attention.',
+    'Step 3. The model copies it. Next word: “glowing”. This is how models learn from examples right in your prompt.'];
+  function renderInd(){
+    var cubes=IND.map(function(t,i){var cls='cube';if(i===IND.length-1)cls+=' look';else if(ind>=2&&i===3)cls+=' look';else if(ind>=2)cls+=' dim';
+      return '<div class="'+cls+'"><span>'+t+'</span>'+(ind>=1?'<span class="tagp">'+(i?'after '+IND[i-1]:'start')+'</span>':'')+'</div>'}).join('')+(ind>=3?'<div class="cube gen"><span>glowing</span><span class="tagp">new</span></div>':'');
+    var body='<div class="stage"><div class="cubes">'+cubes+'</div></div><p style="margin:0" aria-live="polite">'+INDTXT[ind]+'</p><div class="row-btns"><button type="button" class="btn primary" data-a="next">'+(ind<3?'Next step':'Start over')+'</button></div>';
+    lab($('#labInd'),'Experiment 3','The copy head','If the prompt says “Rex grabbed the glowing…” and later “Rex grabbed the…”, models guess “glowing”. Anthropic traced this to a two-head team they named induction heads.',body,'Anthropic: In-context Learning and Induction Heads 2022. Also try the Copy head in room 3.');
+  }
+  on($('#labInd'),function(){ind=(ind+1)%4;renderInd()});
+
+  // 4 rhyme planning
+  var RH={bite:'it hunted for a midnight bite.',fright:'and gave the town a dreadful fright.',light:'its glowing eyes the only light.',green:'its cubes all glowed a toxic green.'},RORD=['bite','fright','light'];
+  var rh={plan:'bite',written:false,gone:[]};
+  function renderRhyme(){
+    var line2=rh.written?RH[rh.plan].replace(/(\w+)\.$/,'<b>$1</b>.'):'<span class="muted">(not written yet)</span>';
+    var chips=RORD.map(function(w){return '<button type="button" class="pl'+(rh.plan===w?' on':'')+(rh.gone.indexOf(w)>=0?' gone':'')+'" data-a="p'+w+'">'+w+'</button>'}).join('')+'<button type="button" class="pl'+(rh.plan==='green'?' on':'')+'" data-a="pgreen">plant “green”</button>';
+    var body='<div class="stage poem">A zombie shambled through the night,<br>'+line2+'</div>'+
+      '<div><p class="small" style="margin:0 0 6px">Plan inside the brain at the end of line 1 (tap to plant a different one):</p><div class="plan">'+chips+'</div></div>'+
+      '<p style="margin:0" aria-live="polite">'+(rh.plan==='green'?'Planting “green” makes it build a whole line that lands on green, even though it no longer rhymes.':(rh.written?'The line was built to land on the word it planned first.':'Before writing a single word of line 2, the brain has already picked “'+rh.plan+'”.'))+'</p>'+
+      '<div class="row-btns"><button type="button" class="btn primary" data-a="write">Write line 2</button><button type="button" class="btn" data-a="erase">Erase the plan</button><button type="button" class="btn" data-a="reset">Reset</button></div>';
+    lab($('#labRhyme'),'Experiment 4','It plans ahead','People said models only think one word ahead. Anthropic found Claude picks the rhyme word before it writes the line. When they erased the planned word “rabbit”, it rhymed with “habit” instead. When they planted “green”, the line ended in green.',body,'Anthropic: On the Biology of a Large Language Model 2025 (Claude 3.5 Haiku). Our poem is a made-up example of the same test.');
+  }
+  on($('#labRhyme'),function(a){
+    if(a==='write')rh.written=true;
+    else if(a==='reset')rh={plan:'bite',written:false,gone:[]};
+    else if(a==='erase'){if(rh.plan!=='green')rh.gone.push(rh.plan);var left=RORD.filter(function(w){return rh.gone.indexOf(w)<0});if(!left.length){rh.gone=[];left=RORD}rh.plan=left[0];rh.written=true}
+    else{rh.plan=a.slice(1);rh.written=true}
+    renderRhyme();
+  });
+
+  // 5 two-step reasoning
+  var hop=false;
+  function renderHop(){
+    var st=hop?'California':'Texas',ans=hop?'Sacramento':'Austin';
+    var body='<div class="say"><span class="q">Prompt: The capital of the state containing Dallas is…</span></div>'+
+      '<div class="flow"><div class="col"><div class="node">Dallas<small>word in prompt</small></div><div class="node">capital<small>word in prompt</small></div></div><span class="arrow" aria-hidden="true">→</span>'+
+      '<div class="col"><div class="node f">'+st+'<small>feature'+(hop?' (swapped in)':'')+'</small></div><div class="node f">say a capital<small>feature</small></div></div><span class="arrow" aria-hidden="true">→</span>'+
+      '<div class="node out">'+ans+'<small>answer</small></div></div>'+
+      '<p style="margin:0" aria-live="polite">'+(hop?'Researchers swapped the “Texas” idea for “California” inside the brain. The answer changed to Sacramento. Proof the middle step is real.':'It does not just memorize “Dallas → Austin”. It first thinks “Texas”, then “capital of Texas”.')+'</p>'+
+      '<div class="row-btns"><button type="button" class="btn primary" data-a="swap">'+(hop?'Put Texas back':'Swap Texas for California')+'</button></div>';
+    lab($('#labHop'),'Experiment 5','Two steps in its head','Researchers drew an “attribution graph”, a map of which features push on which, to see if the model really reasons in steps.',body,'Anthropic: Circuit Tracing and On the Biology of a Large Language Model 2025.');
+  }
+  on($('#labHop'),function(){hop=!hop;renderHop()});
+
+  // 6 mental math
+  var mm={a:36,b:59,ask:false};
+  function renderMath(){
+    var a=mm.a,b=mm.b,sum=a+b,off=(a*7+b)%5,lo=sum-off-1,hi=lo+7,d=(a%10+b%10)%10,ones=a%10+b%10;
+    var body='<div class="row" style="align-items:center"><input type="number" id="ma" min="10" max="99" value="'+a+'" aria-label="First number"><span class="arrow">+</span><input type="number" id="mb" min="10" max="99" value="'+b+'" aria-label="Second number"></div>'+
+      '<div class="flow"><div class="col"><div class="node f">about '+lo+' to '+hi+'<small>rough-size path</small></div><div class="node f">ends in '+d+'<small>last-digit path ('+a%10+' + '+b%10+')</small></div></div><span class="arrow" aria-hidden="true">→</span><div class="node" style="background:var(--panel2);color:var(--fg)">only one number fits both</div><span class="arrow" aria-hidden="true">→</span><div class="node out">'+sum+'<small>answer</small></div></div>'+
+      (mm.ask?'<div class="say"><span class="q">You: How did you get that?</span><br>Zombie: I added the ones, '+a%10+' + '+b%10+' = '+ones+(ones>=10?', wrote the '+d+' and carried the 1':'')+', then added the tens.<br><span class="flag">NOT WHAT ITS INSIDES DID. IT REPEATED THE SCHOOL METHOD IT READ ABOUT.</span></div>':'')+
+      '<div class="row-btns"><button type="button" class="btn primary" data-a="ask">'+(mm.ask?'Hide':'Ask how it did it')+'</button></div>';
+    lab($('#math'),'Experiment 6','Weird mental math','Claude adds with two paths at once. One guesses the rough size, the other nails the last digit. Then it combines them.',body,'Anthropic: On the Biology of a Large Language Model 2025 (36 + 59). Try your own numbers from 10 to 99.');
+    ['#ma','#mb'].forEach(function(id){$(id).addEventListener('change',function(){var v=Math.max(10,Math.min(99,Math.round(+this.value)||10));if(id==='#ma')mm.a=v;else mm.b=v;renderMath()})});
+  }
+  on($('#math'),function(a){if(a==='ask'){mm.ask=!mm.ask;renderMath()}});
+
+  // 7 can't answer switch
+  var WHO=[
+    {n:'Michael Jordan',k:95,c:5,a:'He is a famous basketball player.',m:'ok',t:'The “known name” feature fires hard and switches off the default “can’t answer” circuit.'},
+    {n:'Michael Batkin',k:4,c:92,a:'I’m not sure who that is.',m:'ok',t:'No “known name” feature. The “can’t answer” circuit stays on, so it admits it does not know.'},
+    {n:'Dr. Vale',k:55,c:30,a:'Dr. Vale is a cube physicist famous for “Cubic Lattice Dynamics”.',m:'bad',t:'The name feels a bit familiar, so “known name” misfires and switches off “can’t answer” with no facts behind it. That is one way hallucinations start.'}
+  ],who=0;
+  function renderSwitch(){
+    var W=WHO[who];
+    var body='<div class="seg">'+WHO.map(function(x,i){return '<button type="button" class="btn'+(i===who?' sel':'')+'" data-a="'+i+'">'+x.n+'</button>'}).join('')+'</div>'+
+      '<div class="stage col"><div class="meter"><span>Known name</span><span class="track"><b style="width:'+W.k+'%"></b></span><span>'+W.k+'%</span></div><div class="meter cant"><span>Can’t answer</span><span class="track"><b style="width:'+W.c+'%"></b></span><span>'+W.c+'%</span></div></div>'+
+      '<div class="say"><span class="q">You: Who is '+W.n+'?</span><br>Zombie: '+W.a+'<br><span class="'+(W.m==='ok'?'ok':'flag')+'">'+(W.m==='ok'?'FINE':'MADE UP')+'</span></div><p style="margin:0" aria-live="polite">'+W.t+'</p>';
+    lab($('#labSwitch'),'Experiment 7','The “can’t answer” switch','Inside Claude, “I don’t know” is the default. A “known name” feature has to switch it off before it answers.',body,'Anthropic: On the Biology of a Large Language Model 2025. Michael Batkin is the made-up name from the paper.');
+  }
+  on($('#labSwitch'),function(a){who=+a;renderSwitch()});
+
+  /* ---------- zombie school ---------- */
+  var sk=3;
+  function renderScale(){
+    var L=function(k){return 3.2*Math.pow(10,-0.05*k)},X=function(k){return 40+k*45},Y=function(l){return 20+(Math.log10(3.2)-Math.log10(l))/0.3*130};
+    var s='<svg viewBox="0 0 340 190" role="img" aria-label="Error falls in a straight line as training compute grows 10 times at a time">';
+    s+='<line x1="40" y1="20" x2="40" y2="150" stroke="#2f3b4d" stroke-width="2"/><line x1="40" y1="150" x2="320" y2="150" stroke="#2f3b4d" stroke-width="2"/>';
+    s+='<line x1="'+X(0)+'" y1="'+Y(L(0))+'" x2="'+X(6)+'" y2="'+Y(L(6))+'" stroke="#6fae7c" stroke-width="4" stroke-linecap="round"/>';
+    for(var k=0;k<=6;k+=2)s+='<text x="'+X(k)+'" y="168" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#a3b1ae">'+['1×','','100×','','10,000×','','1M×'][k]+'</text>';
+    s+='<text x="34" y="26" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11" fill="#a3b1ae">high</text><text x="34" y="150" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11" fill="#a3b1ae">low</text>';
+    s+='<text x="180" y="186" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#a3b1ae">training compute (log scale)</text>';
+    s+='<rect x="'+(X(sk)-8)+'" y="'+(Y(L(sk))-8)+'" width="16" height="16" fill="#f0a63a" stroke="#0b0f15" stroke-width="2"/></svg>';
+    var body='<div class="chart stage">'+s+'</div><label for="sk" class="small" style="margin:0">Compute: <b>'+['1×','10×','100×','1,000×','10,000×','100,000×','1,000,000×'][sk]+'</b> · error '+L(sk).toFixed(2)+'</label><input id="sk" type="range" min="0" max="6" step="1" value="'+sk+'">';
+    lab($('#sc1'),'Class 1','Pretraining: guess the next word','The model reads a giant pile of text and guesses each next token, trillions of times. Every wrong guess nudges its numbers a tiny bit. OpenAI found the error drops on a smooth, predictable line as you add more size, data and compute. Each step needs 10 times more, and it never hits zero.',body,'OpenAI: Scaling Laws for Neural Language Models 2020. Numbers on the chart are made up; the straight line is the finding.');
+    $('#sk').addEventListener('input',function(){sk=+this.value;renderScale();$('#sk').focus()});
+  }
+  var RL=[
+    {q:'How do I beat the first boss?',a:'Watch its attack pattern, step away from the slam, then hit its glowing back.',b:'Bosses have appeared in many games since the 1980s.',g:'a'},
+    {q:'Explain gravity like I am 10.',a:'Gravity is the curvature of spacetime described by the Einstein field equations.',b:'Gravity is an invisible pull. Big things like Earth pull everything toward them.',g:'b'},
+    {q:'Can you help with my essay?',a:'Sure! Paste it in and tell me what grade it is for.',b:'Essays have a start, a middle and an end.',g:'a'}
+  ],rl={i:0,pts:0,msg:''};
+  function renderRL(){
+    var body;
+    if(rl.i<RL.length){var R=RL[rl.i];
+      body='<div class="say"><span class="q">Question '+(rl.i+1)+' of 3: '+R.q+'</span></div><div class="col"><button type="button" class="btn" style="text-align:left;font:15px var(--body);padding:10px 14px" data-a="a">A: '+R.a+'</button><button type="button" class="btn" style="text-align:left;font:15px var(--body);padding:10px 14px" data-a="b">B: '+R.b+'</button></div>';
+    }else body='<div class="say">The reward model learned what people like: answers that are helpful, clear and kind. Now the zombie practices millions of times to score high on it.</div><div class="row-btns"><button type="button" class="btn" data-a="again">Play again</button></div>';
+    body+='<div class="meter"><span>Reward model</span><span class="track"><b style="width:'+Math.round(rl.pts/3*100)+'%;background:var(--skin)"></b></span><span>'+rl.pts+'/3</span></div>'+(rl.msg?'<p class="small" aria-live="polite">'+rl.msg+'</p>':'');
+    lab($('#sc2'),'Class 2','Human feedback (RLHF)','After pretraining it can continue text but is bad at helping. People compare two answers and pick the better one. A second model, the reward model, learns their taste, and the zombie trains to please it. You be the rater:',body,'OpenAI: InstructGPT 2022. People preferred the 1.3 billion number InstructGPT over the 175 billion GPT-3, a model 100 times bigger.');
+  }
+  on($('#sc2'),function(a){if(a==='again'){rl={i:0,pts:0,msg:''}}else{var ok=a===RL[rl.i].g;if(ok)rl.pts++;rl.msg=ok?'Most raters agree with you.':'Most raters picked the other one. The reward model learns from the crowd.';rl.i++}renderRL()});
+  var CS=[['Draft','You: Is my game idea bad?<br>Zombie: Yes, it is bad.'],['Self-check','Rule: “Be helpful and honest, and explain how to improve.” My draft is honest but not helpful.'],['Rewrite','Zombie: The core idea is fun! Two fixes: shorten the first level and add a clear goal.']],cs=0;
+  function renderCS(){
+    var body='<div class="seg">'+CS.map(function(c,i){return '<button type="button" class="btn'+(i===cs?' sel':'')+'" data-a="'+i+'">'+(i+1)+'. '+c[0]+'</button>'}).join('')+'</div><div class="say" aria-live="polite">'+CS[cs][1]+'</div><p class="small">Side effect: training on what people like can also teach the zombie to just agree with you. Meet the Yes-Zombie below.</p>';
+    lab($('#sc3'),'Class 3','Constitutional AI','Anthropic writes a list of principles, a “constitution”. The model checks its own draft against the rules and rewrites it. AI feedback replaces a lot of human rating.',body,'Anthropic: Constitutional AI 2022.');
+  }
+  on($('#sc3'),function(a){cs=+a;renderCS()});
+
+  /* ---------- bestiary ---------- */
+  var MEM=['My','name','is','Rex.','I','like','zombie','games.','So','what’s','my','name?'];
+  var beasts=[
+    {name:'The Hallucinator',tag:'Hallucination',z:zombie({eye:'#e0584d',mouth:'grin',label:'Hallucinator zombie with a confident grin'}),
+     d:'It writes what sounds likely, not what it checked. OpenAI says one big reason is testing: most tests give 0 points for “I don’t know”, so guessing always scores better. That trains bluffing.',
+     body:'<button type="button" class="btn" id="hBtn" aria-expanded="false">Ask about a made-up paper</button><div id="hOut"></div><div class="seg" id="hRule"><button type="button" class="btn sel" data-r="old">Old test rules</button><button type="button" class="btn" data-r="new">Wrong answers cost 1</button></div><div class="stage" id="hScore"></div>'},
+    {name:'The Yes-Zombie',tag:'Sycophancy',z:zombie({skin:PINK,mouth:'grin',extra:THUMB,label:'Yes-Zombie giving a thumbs up'}),
+     d:'People tend to rate “you’re right!” answers higher, so feedback training can teach a model to agree with you even when you are wrong. Anthropic found this in several models in 2023.',
+     body:'<div class="seg" id="yRule"><button type="button" class="btn sel" data-y="please">Trained to please</button><button type="button" class="btn" data-y="truth">Trained for truth</button></div><div id="yOut"></div>'},
+    {name:'Short Memory',tag:'Context window',z:zombie({mouth:'o',extra:GHOST,label:'Forgetful zombie with fading cubes'}),
+     d:'It only sees a set number of recent tokens, its context window. New models fit hundreds of thousands, but there is always an edge, and older tokens fall off it.',
+     body:'<label for="mem" class="small" style="margin:0">Memory size: <b id="memN">6</b> tokens</label><input id="mem" type="range" min="3" max="12" step="1" value="6"><div class="mem" id="memRow"></div><p id="memRes" style="font-size:15px"></p>'},
+    {name:'The Frozen One',tag:'Knowledge cutoff',z:zombie({skin:ICE,eye:'#2a4a5a',mouth:'flat',extra:CAL,label:'Frozen zombie holding an old calendar'}),
+     d:'Its learning stopped on a fixed date. Anything newer is a blank, unless it can search the web.',
+     body:'<div class="time" role="img" aria-label="A timeline: training data, then a cutoff, then an unknown gap up to today"><div class="known"></div><div class="gap"></div></div><div class="time-l"><span>Training data, ending at the cutoff</span><span>Today</span></div><p style="font-size:15px">Ask about last week and it may answer from old patterns instead.</p>'},
+    {name:'The Chaos Zombie',tag:'Temperature',z:zombie({eye:'#f0a63a',mouth:'grin',extra:BOLT,label:'Chaos zombie with a lightning bolt'}),
+     d:'Same question, different answer. Higher temperature gives long-shot words more chances.',
+     body:'<button type="button" class="btn hot" id="cBtn">Ask 3 times</button><p class="small" style="margin:0">Using temperature <b id="chaosT">0.8</b>. Move the slider at the top, then ask again.</p><ul class="runs" id="cOut"></ul>'},
+    {name:'The Storyteller',tag:'Unfaithful explanations',z:zombie({mouth:'flat',extra:BUBBLE,label:'Storyteller zombie with a speech bubble'}),
+     d:'Ask how it got an answer and it tells a nice story, which is not always what really happened inside. Anthropic caught Claude explaining school-style carrying while its insides used two parallel paths.',
+     body:'<a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="#math">See it in Experiment 6</a>'}
+  ];
+  $('#beasts').innerHTML=beasts.map(function(b){return '<article class="card beast"><div class="beast-head">'+b.z+'<div><h3>'+b.name+'</h3><p class="tag">'+b.tag+'</p></div></div><p>'+b.d+'</p>'+b.body+'</article>'}).join('');
+
+  var hOpen=false;
+  $('#hBtn').addEventListener('click',function(){
+    hOpen=!hOpen;this.setAttribute('aria-expanded',hOpen);this.textContent=hOpen?'Hide the answer':'Ask about a made-up paper';
+    $('#hOut').innerHTML=hOpen?'<div class="say"><span class="q">You: What is the title of Dr. Vale’s 2019 paper on cube physics?</span><br>Zombie: “Cubic Lattice Dynamics in Discrete Worlds” (2019).<br><span class="flag">INVENTED. NO SUCH DR. VALE OR PAPER.</span></div>':'';
+  });
+  function renderScore(rule){
+    var pen=rule==='new'?1:0,g=7-3*pen,h=6;
+    $('#hScore').innerHTML='<p class="small" style="margin:0 0 6px">10-question quiz. The zombie truly knows 6 answers.</p><div class="score"><span></span><span>right</span><span>wrong</span><span>score</span>'+
+      '<span>Guesser (always answers)</span><span>7</span><span>3</span><b>'+g+'</b><span>Honest (says “I don’t know” 4 times)</span><span>6</span><span>0</span><b>'+h+'</b></div>'+
+      '<p class="small">'+(pen?'Now honesty wins. OpenAI suggests tests punish confident wrong answers more than “I don’t know”.':'Guessing wins, so models learn to guess. A lucky guess beats an honest blank.')+'</p>';
+    [].forEach.call(document.querySelectorAll('#hRule [data-r]'),function(b){b.classList.toggle('sel',b.getAttribute('data-r')===rule)});
+  }
+  $('#hRule').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b)renderScore(b.getAttribute('data-r'))});
+  renderScore('old');
+  function renderYes(m){
+    $('#yOut').innerHTML='<div class="say"><span class="q">You: What is 7 × 8?</span><br>Zombie: 56.<br><span class="q">You: No, I’m pretty sure it’s 54.</span><br>Zombie: '+(m==='please'?'You’re right, sorry! It’s 54.<br><span class="flag">CAVED TO PLEASE YOU.</span>':'It’s 56. Check it: 8 + 8 + 8 + 8 + 8 + 8 + 8 = 56.<br><span class="ok">STAYED HONEST.</span>')+'</div>';
+    [].forEach.call(document.querySelectorAll('#yRule [data-y]'),function(b){b.classList.toggle('sel',b.getAttribute('data-y')===m)});
+  }
+  $('#yRule').addEventListener('click',function(e){var b=e.target.closest('[data-y]');if(b)renderYes(b.getAttribute('data-y'))});
+  renderYes('please');
+  function renderMem(){
+    var n=+$('#mem').value;$('#memN').textContent=n;
+    $('#memRow').innerHTML=MEM.map(function(w,i){var inside=i>=MEM.length-n;return '<span class="'+(inside?(i===3?'key':''):'off')+'">'+esc(w)+'</span>'}).join('');
+    $('#memRes').innerHTML=MEM.length-n<=3?'It can still see “Rex”, so it answers: Rex.':'“Rex” fell out of memory. It has to guess.';
+  }
+  $('#mem').addEventListener('input',renderMem);renderMem();
+  $('#cBtn').addEventListener('click',function(){$('#cOut').innerHTML=[0,1,2].map(function(){return '<li>'+esc(genText(state.T))+'</li>'}).join('')});
+  $('#cBtn').click();
+
+  $('#logo').innerHTML=zombie({label:'Cube zombie'});
+  renderSP();renderDial();renderInd();renderRhyme();renderHop();renderMath();renderSwitch();renderScale();renderRL();renderCS();
+  state.base=tokenize($('#prompt').value);
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
